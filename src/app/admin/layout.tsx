@@ -23,6 +23,7 @@ const TABS = [
   { href: "/admin/shirts", label: "👕 ไซซ์เสื้อ" },
   { href: "/admin/us-activities", label: "🌳 กิจกรรม US" },
   { href: "/admin/buddy-pairs", label: "🤝 กำหนดคู่" },
+  { href: "/admin/evaluation", label: "📝 แบบประเมิน" },
   { href: "/admin/reports", label: "📊 Reports" },
   { href: "/admin/campaign", label: "📅 Campaign" },
   { href: "/admin/audit", label: "📋 Audit" },

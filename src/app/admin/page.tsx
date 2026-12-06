@@ -122,6 +122,7 @@ export default function AdminDashboardPage() {
           { href: "/admin/missions", label: "🎯 ภารกิจ", count: 0 },
           { href: "/admin/badges", label: "🏅 Badges", count: 0 },
           { href: "/admin/feedback", label: "💬 ข้อเสนอแนะ", count: pendingCounts?.open_feedback ?? 0 },
+          { href: "/admin/evaluation", label: "📝 แบบประเมินหลังกิจกรรม", count: 0 },
         ].map((l) => (
           <Link key={l.href} href={l.href} className="rounded-card bg-white shadow-soft p-3 text-sm font-medium text-gray-700 text-center min-h-[44px] flex items-center justify-center gap-1.5">
             {l.label}
