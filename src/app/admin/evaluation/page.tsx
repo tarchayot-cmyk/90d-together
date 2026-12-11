@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { createClient } from "@/lib/supabaseClient";
+import { EvaluationModal } from "@/components/EvaluationCard";
 import {
   BEHAVIOR_OPTIONS,
   BEHAVIOR_QUESTIONS,
@@ -41,6 +42,7 @@ export default function AdminEvaluationPage() {
   const [data, setData] = useState<Summary | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState(false);
 
   const load = useCallback(async () => {
     const { data: d, error: err } = await createClient().rpc("admin_get_evaluation_summary");
@@ -71,6 +73,7 @@ export default function AdminEvaluationPage() {
 
   return (
     <div className="space-y-4">
+      {previewing && <EvaluationModal preview onClose={() => setPreviewing(false)} onDone={() => setPreviewing(false)} />}
       <div>
         <p className="text-sm text-gray-400">📝 แบบประเมินหลังกิจกรรม</p>
         <h1 className="text-xl font-bold text-gray-800">สรุปผลการประเมิน</h1>
@@ -96,6 +99,9 @@ export default function AdminEvaluationPage() {
           </button>
         </div>
         {error && <p className="text-xs text-red-500">{error}</p>}
+        <button onClick={() => setPreviewing(true)} className="text-xs underline text-us">
+          👀 ดูตัวอย่างฟอร์มที่สมาชิกจะเห็น (ลองกดได้ ไม่บันทึกคำตอบ)
+        </button>
         {data.pending_names.length > 0 && (
           <details className="text-xs text-gray-500">
             <summary className="cursor-pointer">ยังไม่ได้ตอบ {data.pending_names.length} คน (ดูรายชื่อเพื่อตามได้)</summary>

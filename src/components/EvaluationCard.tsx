@@ -67,7 +67,7 @@ export default function EvaluationCard() {
   );
 }
 
-function EvaluationModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+export function EvaluationModal({ onClose, onDone, preview = false }: { onClose: () => void; onDone: () => void; preview?: boolean }) {
   const [answers, setAnswers] = useState<Record<string, string | number>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -86,6 +86,10 @@ function EvaluationModal({ onClose, onDone }: { onClose: () => void; onDone: () 
 
   async function submit() {
     if (!complete || busy) return;
+    if (preview) {
+      onDone();
+      return;
+    }
     setBusy(true);
     setError(null);
     const { error: err } = await createClient().rpc("submit_evaluation", { p_answers: answers });
@@ -108,7 +112,7 @@ function EvaluationModal({ onClose, onDone }: { onClose: () => void; onDone: () 
       <div className="bg-bg w-full sm:max-w-lg max-h-[92vh] rounded-t-2xl sm:rounded-2xl flex flex-col">
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
           <div>
-            <h2 className="font-bold text-gray-800">📝 แบบประเมินหลังกิจกรรม</h2>
+            <h2 className="font-bold text-gray-800">📝 แบบประเมินหลังกิจกรรม{preview ? " (ตัวอย่าง)" : ""}</h2>
             <p className="text-[11px] text-gray-400">ไม่ระบุชื่อ · ตอบแล้ว {answered}/{requiredKeys.length} ข้อ</p>
           </div>
           <button onClick={onClose} className="p-1 text-gray-400" aria-label="ปิด">
@@ -216,7 +220,7 @@ function EvaluationModal({ onClose, onDone }: { onClose: () => void; onDone: () 
             disabled={!complete || busy}
             className="w-full rounded-full bg-us text-white py-3 text-sm font-semibold disabled:opacity-40 min-h-[44px]"
           >
-            {complete ? (busy ? "กำลังส่ง..." : "ส่งแบบประเมิน") : `ตอบให้ครบทุกข้อบังคับ (${answered}/${requiredKeys.length})`}
+            {complete ? (busy ? "กำลังส่ง..." : preview ? "ปิดตัวอย่าง (ไม่บันทึก)" : "ส่งแบบประเมิน") : `ตอบให้ครบทุกข้อบังคับ (${answered}/${requiredKeys.length})`}
           </button>
         </div>
       </div>
