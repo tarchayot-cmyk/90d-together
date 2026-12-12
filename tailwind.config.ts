@@ -33,6 +33,15 @@ const config: Config = {
       boxShadow: {
         soft: "0 2px 12px rgba(46, 125, 50, 0.06)",
       },
+      keyframes: {
+        "pulse-soft": {
+          "0%, 100%": { transform: "scale(1)" },
+          "50%": { transform: "scale(1.015)" },
+        },
+      },
+      animation: {
+        "pulse-soft": "pulse-soft 2.4s ease-in-out infinite",
+      },
     },
   },
   plugins: [],

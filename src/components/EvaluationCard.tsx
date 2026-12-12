@@ -45,14 +45,17 @@ export default function EvaluationCard() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="w-full text-left rounded-card bg-gradient-to-r from-pastel-green to-pastel-blue shadow-soft p-4 flex items-center gap-3"
+        className="relative w-full text-left rounded-card bg-gradient-to-r from-orange-50 to-amber-100 border-2 border-orange-400 shadow-lg shadow-orange-200/70 p-4 flex items-center gap-3 animate-pulse-soft"
       >
-        <span className="text-3xl">📝</span>
-        <span className="flex-1">
-          <span className="block font-semibold text-gray-800 text-sm">แบบประเมินหลังกิจกรรม</span>
-          <span className="block text-xs text-gray-600">ใช้เวลาประมาณ 3 นาที · ไม่ระบุชื่อ ไม่มีใครรู้ว่าคุณตอบอะไร</span>
+        <span className="absolute -top-2.5 left-4 rounded-full bg-orange-500 text-white text-[11px] font-bold px-2.5 py-0.5">
+          สำคัญ · ช่วยตอบหน่อยนะ
         </span>
-        <span className="text-xs font-semibold text-us">ตอบเลย</span>
+        <span className="text-4xl">📝</span>
+        <span className="flex-1">
+          <span className="block font-bold text-gray-900 text-base">แบบประเมินหลังกิจกรรม</span>
+          <span className="block text-xs text-gray-600 mt-0.5">ใช้เวลาประมาณ 3 นาที · ไม่ระบุชื่อ ไม่มีใครรู้ว่าคุณตอบอะไร</span>
+        </span>
+        <span className="shrink-0 rounded-full bg-orange-500 text-white text-sm font-bold px-4 py-2">ตอบเลย</span>
       </button>
       {open && (
         <EvaluationModal

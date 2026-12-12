@@ -27,6 +27,7 @@ const CATEGORY_BY_TYPE: Record<string, NotificationCategory> = {
   points_milestone: { label: "ของรางวัล", icon: "🎉" },
   comeback_bonus: { label: "โบนัส", icon: "👋" },
   weekly_goal_completed: { label: "โบนัส", icon: "🎯" },
+  evaluation_open: { label: "แบบประเมิน", icon: "📝" },
   voting_opened: { label: "โพลกิจกรรม", icon: "📢" },
   feedback_submitted: { label: "คำถาม/ข้อเสนอแนะ", icon: "💬" },
   feedback_replied: { label: "คำถาม/ข้อเสนอแนะ", icon: "💬" },

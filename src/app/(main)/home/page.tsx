@@ -11,7 +11,6 @@ import KindnessTicker from "@/components/KindnessTicker";
 import RewardToast, { type RewardToastData } from "@/components/RewardToast";
 import AvatarCircle from "@/components/AvatarCircle";
 import PhaseHero from "@/components/PhaseHero";
-import ShirtRewardCard from "@/components/ShirtRewardCard";
 import EvaluationCard from "@/components/EvaluationCard";
 import UsActivitiesCard from "@/components/UsActivitiesCard";
 import { getNotificationCategory } from "@/lib/notificationCategories";
@@ -109,7 +108,6 @@ export default function HomePage() {
       )}
 
       {member?.role === "participant" && <EvaluationCard />}
-      {member?.role === "participant" && <ShirtRewardCard />}
       {member && <UsActivitiesCard />}
       {member?.role === "participant" && <WeeklyGoalCard />}
 
