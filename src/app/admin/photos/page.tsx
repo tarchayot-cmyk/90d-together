@@ -35,6 +35,8 @@ export default function AdminPhotosPage() {
   const [scriptDone, setScriptDone] = useState(false);
   const [mode, setMode] = useState<"mission" | "person">("mission");
   const [query, setQuery] = useState("");
+  const [picker, setPicker] = useState<Group | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
 
   async function load() {
     setLoading(true);
@@ -82,7 +84,7 @@ export default function AdminPhotosPage() {
   }, [rows, mode, query]);
 
   function listFiles(g: Group) {
-    const out: { url: string; name: string }[] = [];
+    const out: { url: string; name: string; label: string }[] = [];
     let n = 0;
     for (const r of g.rows) {
       const mem = one(r.member);
@@ -93,7 +95,14 @@ export default function AdminPhotosPage() {
         n += 1;
         const ext = clean.match(/\.(\w+)$/)![1].toLowerCase();
         const tag = mode === "person" ? safe(one(r.mission)?.name ?? "") : safe(mem?.full_name ?? "");
-        out.push({ url: clean, name: `${safe(g.name)}/${day}_${mem?.employee_code ?? "x"}_${tag}_${String(n).padStart(4, "0")}.${ext}` });
+        out.push({
+          url: clean,
+          name:
+            mode === "person"
+              ? `${safe(g.name)}/${day}_${tag}_${String(n).padStart(4, "0")}.${ext}`
+              : `${safe(g.name)}/${day}_${mem?.employee_code ?? "x"}_${tag}_${String(n).padStart(4, "0")}.${ext}`,
+          label: `${day} · ${one(r.mission)?.name ?? ""}`,
+        });
       }
     }
     return out;
@@ -168,6 +177,37 @@ export default function AdminPhotosPage() {
     setMsg(`สั่งดาวน์โหลด “${g.name}” ${files.length} รูปแล้ว — ถ้าเบราว์เซอร์ถามอนุญาตดาวน์โหลดหลายไฟล์ให้กดอนุญาต และตรวจจำนวนไฟล์ในโฟลเดอร์ดาวน์โหลดให้ครบก่อนกดลบ`);
   }
 
+  async function downloadPicked(g: Group) {
+    if (busy || picked.size === 0) return;
+    setBusy(g.name);
+    setMsg(null);
+    const files = listFiles(g).filter((f) => picked.has(f.url));
+    const entries: ZipEntry[] = [];
+    let failed = 0;
+    for (let i = 0; i < files.length; i++) {
+      setProgress(`ดึงรูป ${i + 1}/${files.length}`);
+      try {
+        const res = await fetch(files[i].url);
+        if (!res.ok) throw new Error(String(res.status));
+        entries.push({ name: files[i].name, data: new Uint8Array(await res.arrayBuffer()) });
+      } catch {
+        failed += 1;
+      }
+    }
+    if (entries.length > 0) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(buildZip(entries));
+      a.download = `${safe(g.name)}_เลือก${entries.length}รูป.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+    }
+    setBusy(null);
+    setProgress("");
+    setMsg(failed ? `ดาวน์โหลดได้ ${entries.length} รูป พลาด ${failed} รูป — ลองกดใหม่` : `ดาวน์โหลดรูปที่เลือก ${entries.length} รูปเรียบร้อย ✓`);
+  }
+
   async function remove(g: Group) {
     if (busy || !(done.has(g.name) || scriptDone)) return;
     const targets = g.rows.filter((r) => r.proof_status !== "pending");
@@ -236,9 +276,22 @@ export default function AdminPhotosPage() {
             <button onClick={() => download(g)} disabled={!!busy} className="rounded-full bg-us text-white text-xs font-semibold px-3 py-2 min-h-[36px] disabled:opacity-50">
               {done.has(g.name) ? "ดาวน์โหลดอีกครั้ง" : "⬇ ดาวน์โหลด ZIP"}
             </button>
-            <button onClick={() => downloadEach(g)} disabled={!!busy} className="rounded-full border border-gray-200 text-gray-600 text-xs px-3 py-2 min-h-[36px] disabled:opacity-50">
-              ⬇ ทีละไฟล์
-            </button>
+            {mode === "person" ? (
+              <button
+                onClick={() => {
+                  setPicked(new Set());
+                  setPicker(g);
+                }}
+                disabled={!!busy}
+                className="rounded-full border border-us text-us text-xs font-semibold px-3 py-2 min-h-[36px] disabled:opacity-50"
+              >
+                🖼 เลือกรูป
+              </button>
+            ) : (
+              <button onClick={() => downloadEach(g)} disabled={!!busy} className="rounded-full border border-gray-200 text-gray-600 text-xs px-3 py-2 min-h-[36px] disabled:opacity-50">
+                ⬇ ทีละไฟล์
+              </button>
+            )}
             {mode === "mission" && (
             <button onClick={() => remove(g)} disabled={!!busy || !(done.has(g.name) || scriptDone)} className="rounded-full border border-red-200 text-red-400 text-xs px-3 py-2 min-h-[36px] disabled:opacity-40">
               🗑 ลบรูปภารกิจนี้
@@ -247,6 +300,48 @@ export default function AdminPhotosPage() {
           </div>
         </div>
       ))}
+      {picker && (
+        <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
+          <div className="sticky top-0 z-10 bg-white border-b border-gray-100 p-3 flex items-center gap-2">
+            <button onClick={() => setPicker(null)} disabled={!!busy} className="text-sm text-gray-500 px-2 min-h-[36px]">✕ ปิด</button>
+            <p className="flex-1 text-sm font-semibold text-gray-800 truncate">{picker.name}</p>
+            <button
+              onClick={() => downloadPicked(picker)}
+              disabled={!!busy || picked.size === 0}
+              className="rounded-full bg-us text-white text-xs font-semibold px-3 py-2 min-h-[36px] disabled:opacity-40"
+            >
+              {busy ? progress || "กำลังโหลด..." : `⬇ โหลดที่เลือก (${picked.size})`}
+            </button>
+          </div>
+          <p className="text-[11px] text-gray-500 px-3 pt-2">แตะรูปเพื่อเลือก/ยกเลิก · แตะ 🔍 มุมรูปเพื่อดูภาพเต็ม · ได้ไฟล์ ZIP เดียว</p>
+          <div className="grid grid-cols-3 gap-1.5 p-3">
+            {listFiles(picker).map((f) => {
+              const on = picked.has(f.url);
+              return (
+                <div key={f.url} className="relative">
+                  <button
+                    onClick={() =>
+                      setPicked((s) => {
+                        const n = new Set(s);
+                        if (n.has(f.url)) n.delete(f.url);
+                        else n.add(f.url);
+                        return n;
+                      })
+                    }
+                    className={`block w-full aspect-square overflow-hidden rounded-lg border-2 ${on ? "border-us" : "border-transparent"}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={f.url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                    {on && <span className="absolute top-1 left-1 bg-us text-white text-[11px] rounded-full w-5 h-5 flex items-center justify-center">✓</span>}
+                  </button>
+                  <a href={f.url} target="_blank" rel="noopener noreferrer" className="absolute top-1 right-1 bg-white/80 rounded-full w-6 h-6 flex items-center justify-center text-xs">🔍</a>
+                  <p className="text-[9px] text-gray-500 leading-tight mt-0.5 line-clamp-2">{f.label}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
