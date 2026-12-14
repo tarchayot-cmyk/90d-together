@@ -33,6 +33,8 @@ export default function AdminPhotosPage() {
   const [done, setDone] = useState<Set<string>>(new Set());
   const [msg, setMsg] = useState<string | null>(null);
   const [scriptDone, setScriptDone] = useState(false);
+  const [mode, setMode] = useState<"mission" | "person">("mission");
+  const [query, setQuery] = useState("");
 
   async function load() {
     setLoading(true);
@@ -62,15 +64,22 @@ export default function AdminPhotosPage() {
   const groups = useMemo<Group[]>(() => {
     const m = new Map<string, Group>();
     for (const r of rows) {
-      const name = one(r.mission)?.name ?? "(ไม่ทราบภารกิจ)";
+      const mem = one(r.member);
+      const name =
+        mode === "person"
+          ? `${mem?.employee_code ?? "x"} ${mem?.full_name ?? "(ไม่ทราบชื่อ)"}`
+          : one(r.mission)?.name ?? "(ไม่ทราบภารกิจ)";
       const g = m.get(name) ?? { name, rows: [], files: 0, pending: 0 };
       g.rows.push(r);
       g.files += (r.proof_urls ?? []).filter((u) => IMG.test(u.split("?")[0])).length;
       if (r.proof_status === "pending") g.pending += 1;
       m.set(name, g);
     }
-    return Array.from(m.values()).sort((a, b) => b.files - a.files);
-  }, [rows]);
+    const q = query.trim().toLowerCase();
+    return Array.from(m.values())
+      .filter((g) => !q || g.name.toLowerCase().includes(q))
+      .sort((a, b) => (mode === "person" ? a.name.localeCompare(b.name, "th") : b.files - a.files));
+  }, [rows, mode, query]);
 
   function listFiles(g: Group) {
     const out: { url: string; name: string }[] = [];
@@ -83,7 +92,8 @@ export default function AdminPhotosPage() {
         if (!IMG.test(clean)) continue;
         n += 1;
         const ext = clean.match(/\.(\w+)$/)![1].toLowerCase();
-        out.push({ url: clean, name: `${safe(g.name)}/${day}_${mem?.employee_code ?? "x"}_${safe(mem?.full_name ?? "")}_${String(n).padStart(4, "0")}.${ext}` });
+        const tag = mode === "person" ? safe(one(r.mission)?.name ?? "") : safe(mem?.full_name ?? "");
+        out.push({ url: clean, name: `${safe(g.name)}/${day}_${mem?.employee_code ?? "x"}_${tag}_${String(n).padStart(4, "0")}.${ext}` });
       }
     }
     return out;
@@ -186,11 +196,29 @@ export default function AdminPhotosPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-bold text-gray-800">🖼 ดาวน์โหลดรูปแยกตามภารกิจ</h1>
+        <h1 className="text-xl font-bold text-gray-800">🖼 ดาวน์โหลดรูป{mode === "person" ? "แยกตามคน" : "แยกตามภารกิจ"}</h1>
         <p className="text-xs text-gray-500">
           กดดาวน์โหลดเป็น ZIP ต่อภารกิจ (แบ่งไฟล์ละ {PART_SIZE} รูป) ชื่อไฟล์ = วันที่_รหัส_ชื่อ · ปุ่มลบจะเปิดให้หลังดาวน์โหลดครบเท่านั้น · ไม่รวมคลิปวิดีโอ
         </p>
       </div>
+      <div className="flex gap-2">
+        {(["mission", "person"] as const).map((k) => (
+          <button
+            key={k}
+            onClick={() => setMode(k)}
+            disabled={!!busy}
+            className={`rounded-full text-xs px-3 py-2 min-h-[36px] ${mode === k ? "bg-us text-white font-semibold" : "border border-gray-200 text-gray-600"}`}
+          >
+            {k === "mission" ? "แยกตามภารกิจ" : "แยกตามคน"}
+          </button>
+        ))}
+      </div>
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={mode === "person" ? "ค้นหาชื่อหรือรหัสพนักงาน" : "ค้นหาชื่อภารกิจ"}
+        className="w-full rounded-card bg-white shadow-soft px-3 py-2 text-sm"
+      />
       <label className="flex items-start gap-2 text-xs text-gray-600 rounded-card bg-white shadow-soft p-3">
         <input type="checkbox" checked={scriptDone} onChange={(e) => setScriptDone(e.target.checked)} className="mt-0.5" />
         <span>ฉันโหลดรูปด้วยสคริปต์ในคอมครบแล้ว (ตรวจจำนวนไฟล์แล้ว) — เปิดปุ่มลบให้ทุกภารกิจ</span>
@@ -211,9 +239,11 @@ export default function AdminPhotosPage() {
             <button onClick={() => downloadEach(g)} disabled={!!busy} className="rounded-full border border-gray-200 text-gray-600 text-xs px-3 py-2 min-h-[36px] disabled:opacity-50">
               ⬇ ทีละไฟล์
             </button>
+            {mode === "mission" && (
             <button onClick={() => remove(g)} disabled={!!busy || !(done.has(g.name) || scriptDone)} className="rounded-full border border-red-200 text-red-400 text-xs px-3 py-2 min-h-[36px] disabled:opacity-40">
               🗑 ลบรูปภารกิจนี้
             </button>
+            )}
           </div>
         </div>
       ))}
