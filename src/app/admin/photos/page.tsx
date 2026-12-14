@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabaseClient";
 import { buildZip, type ZipEntry } from "@/lib/zipStore";
+import UsPhotos from "./UsPhotos";
 
 interface Row {
   id: string;
@@ -33,7 +34,7 @@ export default function AdminPhotosPage() {
   const [done, setDone] = useState<Set<string>>(new Set());
   const [msg, setMsg] = useState<string | null>(null);
   const [scriptDone, setScriptDone] = useState(false);
-  const [mode, setMode] = useState<"mission" | "person">("mission");
+  const [mode, setMode] = useState<"mission" | "person" | "us">("mission");
   const [query, setQuery] = useState("");
   const [picker, setPicker] = useState<Group | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -236,29 +237,33 @@ export default function AdminPhotosPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-bold text-gray-800">🖼 ดาวน์โหลดรูป{mode === "person" ? "แยกตามคน" : "แยกตามภารกิจ"}</h1>
+        <h1 className="text-xl font-bold text-gray-800">🖼 ดาวน์โหลดรูป{mode === "person" ? "แยกตามคน" : mode === "us" ? "กิจกรรม US แยกตามกลุ่ม" : "แยกตามภารกิจ"}</h1>
         <p className="text-xs text-gray-500">
           กดดาวน์โหลดเป็น ZIP ต่อภารกิจ (แบ่งไฟล์ละ {PART_SIZE} รูป) ชื่อไฟล์ = วันที่_รหัส_ชื่อ · ปุ่มลบจะเปิดให้หลังดาวน์โหลดครบเท่านั้น · ไม่รวมคลิปวิดีโอ
         </p>
       </div>
       <div className="flex gap-2">
-        {(["mission", "person"] as const).map((k) => (
+        {(["mission", "person", "us"] as const).map((k) => (
           <button
             key={k}
             onClick={() => setMode(k)}
             disabled={!!busy}
             className={`rounded-full text-xs px-3 py-2 min-h-[36px] ${mode === k ? "bg-us text-white font-semibold" : "border border-gray-200 text-gray-600"}`}
           >
-            {k === "mission" ? "แยกตามภารกิจ" : "แยกตามคน"}
+            {k === "mission" ? "แยกตามภารกิจ" : k === "person" ? "แยกตามคน" : "กิจกรรม US (ตามกลุ่ม)"}
           </button>
         ))}
       </div>
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder={mode === "person" ? "ค้นหาชื่อหรือรหัสพนักงาน" : "ค้นหาชื่อภารกิจ"}
+        placeholder={mode === "person" ? "ค้นหาชื่อหรือรหัสพนักงาน" : mode === "us" ? "ค้นหารอบ/กลุ่ม เช่น รอบ 6 หรือ Buddy 1" : "ค้นหาชื่อภารกิจ"}
         className="w-full rounded-card bg-white shadow-soft px-3 py-2 text-sm"
       />
+      {mode === "us" ? (
+        <UsPhotos query={query} />
+      ) : (
+        <>
       <label className="flex items-start gap-2 text-xs text-gray-600 rounded-card bg-white shadow-soft p-3">
         <input type="checkbox" checked={scriptDone} onChange={(e) => setScriptDone(e.target.checked)} className="mt-0.5" />
         <span>ฉันโหลดรูปด้วยสคริปต์ในคอมครบแล้ว (ตรวจจำนวนไฟล์แล้ว) — เปิดปุ่มลบให้ทุกภารกิจ</span>
@@ -300,6 +305,8 @@ export default function AdminPhotosPage() {
           </div>
         </div>
       ))}
+        </>
+      )}
       {picker && (
         <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
           <div className="sticky top-0 z-10 bg-white border-b border-gray-100 p-3 flex items-center gap-2">
