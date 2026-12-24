@@ -11,6 +11,8 @@ import {
   YN_OPTIONS,
   YN_QUESTIONS,
 } from "@/lib/evaluation";
+import { buildEvaluationSheets, type EvaluationRow } from "@/lib/evaluationExport";
+import { downloadXlsx } from "@/lib/xlsx";
 
 type Dist = Record<string, number>;
 interface Summary {
@@ -43,6 +45,8 @@ export default function AdminEvaluationPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const { data: d, error: err } = await createClient().rpc("admin_get_evaluation_summary");
@@ -64,6 +68,23 @@ export default function AdminEvaluationPage() {
       return;
     }
     load();
+  }
+
+  async function exportExcel() {
+    setExporting(true);
+    setExportError(null);
+    const { data: rows, error: err } = await createClient().rpc("admin_export_evaluation");
+    setExporting(false);
+    if (err) {
+      setExportError("ดาวน์โหลดไม่สำเร็จ กรุณาลองใหม่");
+      return;
+    }
+    const now = new Date();
+    const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" });
+    const stamp = fmt.format(now); // YYYY-MM-DD
+    const shown = now.toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" });
+    const sheets = buildEvaluationSheets((rows ?? []) as EvaluationRow[], data?.participants ?? null, shown);
+    downloadXlsx(`แบบประเมิน90Days_${stamp}.xlsx`, sheets);
   }
 
   if (!data) return <p className="text-sm text-gray-400 text-center py-10">{error ?? "กำลังโหลด..."}</p>;
@@ -99,6 +120,14 @@ export default function AdminEvaluationPage() {
           </button>
         </div>
         {error && <p className="text-xs text-red-500">{error}</p>}
+        <button
+          onClick={exportExcel}
+          disabled={exporting || n === 0}
+          className="w-full rounded-full border-2 border-us text-us px-4 py-2 text-sm font-semibold disabled:opacity-50 min-h-[44px]"
+        >
+          {exporting ? "กำลังเตรียมไฟล์..." : "⬇️ ดาวน์โหลดคำตอบทั้งหมดเป็น Excel"}
+        </button>
+        {exportError && <p className="text-xs text-red-500">{exportError}</p>}
         <button onClick={() => setPreviewing(true)} className="text-xs underline text-us">
           👀 ดูตัวอย่างฟอร์มที่สมาชิกจะเห็น (ลองกดได้ ไม่บันทึกคำตอบ)
         </button>
