@@ -84,7 +84,7 @@ export default function AdminEvaluationPage() {
     const stamp = fmt.format(now); // YYYY-MM-DD
     const shown = now.toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" });
     const sheets = buildEvaluationSheets((rows ?? []) as EvaluationRow[], data?.participants ?? null, shown);
-    downloadXlsx(`แบบประเมิน90Days_${stamp}.xlsx`, sheets);
+    downloadXlsx(`คะแนนแบบประเมิน90Days_${stamp}.xlsx`, sheets);
   }
 
   if (!data) return <p className="text-sm text-gray-400 text-center py-10">{error ?? "กำลังโหลด..."}</p>;
@@ -125,7 +125,7 @@ export default function AdminEvaluationPage() {
           disabled={exporting || n === 0}
           className="w-full rounded-full border-2 border-us text-us px-4 py-2 text-sm font-semibold disabled:opacity-50 min-h-[44px]"
         >
-          {exporting ? "กำลังเตรียมไฟล์..." : "⬇️ ดาวน์โหลดคำตอบทั้งหมดเป็น Excel"}
+          {exporting ? "กำลังเตรียมไฟล์..." : "⬇️ ดาวน์โหลดคะแนนเป็น Excel"}
         </button>
         {exportError && <p className="text-xs text-red-500">{exportError}</p>}
         <button onClick={() => setPreviewing(true)} className="text-xs underline text-us">

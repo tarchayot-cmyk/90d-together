@@ -1,6 +1,6 @@
--- 0150: ดาวน์โหลดคำตอบแบบประเมินเป็น Excel (เฉพาะแอดมิน)
--- คืนคำตอบทุกชุดแบบไม่ระบุชื่อ (ไม่มี member_id) เรียงตามวันที่ตอบ
--- ภายในวันเดียวกันเรียงตาม id แบบสุ่ม เพื่อไม่ให้เดาลำดับการส่งได้
+-- 0150: ดาวน์โหลดคะแนนแบบประเมินเป็น Excel (เฉพาะแอดมิน)
+-- คืนเฉพาะคำตอบแบบเลือก (คะแนน 1-5 และตัวเลือก) ไม่มีวันที่ตอบ ไม่มีข้อความปลายเปิด
+-- และไม่มี member_id เรียงตาม id แบบสุ่ม เพื่อไม่ให้โยงกลับไปหาผู้ตอบได้
 create or replace function public.admin_export_evaluation()
 returns jsonb
 language plpgsql
@@ -10,7 +10,7 @@ as $function$
 begin
   if not is_admin() then raise exception 'not_authorized' using errcode = '42501'; end if;
   return coalesce(
-    (select jsonb_agg(jsonb_build_object('answered_on', answered_on, 'answers', answers) order by answered_on, id)
+    (select jsonb_agg(answers - array['fav_activity', 'improve', 'comment'] order by id)
        from evaluation_responses),
     '[]'::jsonb);
 end $function$;
