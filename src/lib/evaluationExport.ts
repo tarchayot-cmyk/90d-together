@@ -1,14 +1,15 @@
-// สร้างไฟล์ Excel คะแนนแบบประเมิน (ไม่ระบุชื่อ) สำหรับแอดมิน
+// สร้างไฟล์ Excel คำตอบแบบประเมิน (ไม่ระบุชื่อ) สำหรับแอดมิน
+// ไม่มีวันที่ตอบ เพื่อไม่ให้เทียบกับวันที่แต่ละคนกดส่งแล้วโยงกลับหาผู้ตอบได้
 import {
   BEHAVIOR_OPTIONS,
   BEHAVIOR_QUESTIONS,
   RATING_QUESTIONS,
+  TEXT_QUESTIONS,
   YN_OPTIONS,
   YN_QUESTIONS,
 } from "@/lib/evaluation";
 import type { XlsxCell, XlsxSheet } from "@/lib/xlsx";
 
-// คืนเฉพาะคะแนนและตัวเลือก ไม่มีวันที่ตอบหรือข้อความ (กันการโยงกลับหาผู้ตอบ)
 export type EvaluationRow = Record<string, string | number | undefined>;
 
 const behLabel = (v: unknown) => BEHAVIOR_OPTIONS.find((o) => o.value === v)?.label ?? (v == null ? null : String(v));
@@ -27,6 +28,7 @@ export function buildEvaluationSheets(rows: EvaluationRow[], participants: numbe
   const n = rows.length;
   const H = (v: string): XlsxCell => ({ v, style: "head" });
   const B = (v: string | number | null): XlsxCell => ({ v, style: "bold" });
+  const W = (v: string | number | null | undefined): XlsxCell => ({ v: v ?? null, style: "wrap" });
   const D2 = (v: number | null): XlsxCell => ({ v, style: "dec2" });
   const PCT = (v: number | null): XlsxCell => ({ v, style: "pct" });
 
@@ -36,23 +38,25 @@ export function buildEvaluationSheets(rows: EvaluationRow[], participants: numbe
     ...RATING_QUESTIONS.map((q) => H(`${q.label} (1-5)`)),
     ...BEHAVIOR_QUESTIONS.map((q) => H(`พฤติกรรม: ${q.label}`)),
     ...YN_QUESTIONS.map((q) => H(q.label)),
+    ...TEXT_QUESTIONS.map((q) => H(q.label)),
   ];
   const body: XlsxCell[][] = rows.map((r, i) => [
     i + 1,
     ...RATING_QUESTIONS.map((q) => (r[q.key] == null ? null : Number(r[q.key]))),
     ...BEHAVIOR_QUESTIONS.map((q) => behLabel(r[q.key])),
     ...YN_QUESTIONS.map((q) => ynLabel(r[q.key])),
+    ...TEXT_QUESTIONS.map((q) => W(r[q.key] as string | undefined)),
   ]);
   const responses: XlsxSheet = {
-    name: "คะแนนรายคน",
+    name: "คำตอบรายคน",
     rows: [header, ...body],
-    colWidths: [7, ...RATING_QUESTIONS.map(() => 14), ...BEHAVIOR_QUESTIONS.map(() => 15), ...YN_QUESTIONS.map(() => 16)],
+    colWidths: [7, ...RATING_QUESTIONS.map(() => 14), ...BEHAVIOR_QUESTIONS.map(() => 15), ...YN_QUESTIONS.map(() => 16), ...TEXT_QUESTIONS.map(() => 45)],
     freezeHeader: true,
   };
 
   // ---- sheet 2: summary ----
   const s: XlsxCell[][] = [];
-  s.push([{ v: "สรุปคะแนนแบบประเมินหลังกิจกรรม 90 Days Together", style: "title" }]);
+  s.push([{ v: "สรุปผลแบบประเมินหลังกิจกรรม 90 Days Together", style: "title" }]);
   s.push(["ผู้ตอบแบบประเมิน (คน)", null, n]);
   if (participants) {
     s.push(["ผู้เข้าร่วมโครงการ (คน)", null, participants]);
@@ -90,8 +94,25 @@ export function buildEvaluationSheets(rows: EvaluationRow[], participants: numbe
     s.push([q.label, ...cs, PCT(tot ? cs[0] / tot : null)]);
   }
   s.push([]);
-  s.push(["หมายเหตุ: ไฟล์นี้มีเฉพาะคะแนนและตัวเลือก ไม่มีชื่อ วันที่ตอบ หรือข้อความของผู้ตอบ"]);
+  s.push([B("4. คำตอบปลายเปิด")]);
+  s.push([H("ข้อ"), H("จำนวนที่ตอบ")]);
+  for (const q of TEXT_QUESTIONS) s.push([q.label, rows.filter((r) => r[q.key]).length]);
+  s.push([]);
+  s.push(["หมายเหตุ: แบบประเมินไม่ระบุชื่อ ไฟล์นี้ไม่มีชื่อหรือวันที่ตอบของแต่ละคน"]);
   const summary: XlsxSheet = { name: "สรุปผล", rows: s, colWidths: [40, 13, 13, 13, 13, 13, 13, 13, 13, 13] };
 
-  return [summary, responses];
+  // ---- sheet 3: free text grouped by question ----
+  const t: XlsxCell[][] = [];
+  for (const q of TEXT_QUESTIONS) {
+    t.push([{ v: q.label, style: "title" }]);
+    t.push([H("ลำดับผู้ตอบ"), H("ข้อความ")]);
+    rows.forEach((r, i) => {
+      const v = r[q.key];
+      if (v) t.push([i + 1, W(String(v))]);
+    });
+    t.push([]);
+  }
+  const texts: XlsxSheet = { name: "ข้อความปลายเปิด", rows: t, colWidths: [12, 110] };
+
+  return [summary, responses, texts];
 }
